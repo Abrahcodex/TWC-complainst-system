@@ -1,0 +1,101 @@
+version: '3.8'
+
+services:
+  # Database
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-password}
+      MYSQL_DATABASE: complaints-DB
+    volumes:
+      - mysql-prod-data:/var/lib/mysql
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Redis for queues
+  redis:
+    image: redis:7
+    restart: always
+
+  # MinIO for file storage
+  minio:
+    image: minio/minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    volumes:
+      - minio-prod-data:/data
+    restart: always
+
+  # Backend API
+  api:
+    build: 
+      context: ./complaints-backend
+    environment:
+      PORT: 4000
+      DATABASE_URL: mysql://root:${DB_PASSWORD:-password}@mysql:3306/complaints-DB
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: complaints
+      JWT_SECRET: ${JWT_SECRET:-change_this_secret_in_prod}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost}
+      COOKIE_SECURE: "false" # Set to true if using HTTPS
+      PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost/api}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+    restart: always
+
+  # Background Worker
+  worker:
+    build: 
+      context: ./complaints-backend
+    command: npm run worker:start
+    environment:
+      DATABASE_URL: mysql://root:${DB_PASSWORD:-password}@mysql:3306/complaints-DB
+      REDIS_URL: redis://redis:6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_USE_SSL: "false"
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      MINIO_BUCKET: complaints
+      # SMTP Configuration for Password Reset Emails
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_FROM: ${SMTP_FROM:-no-reply@complaints-system.com}
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: always
+
+  # Frontend
+  frontend:
+    build:
+      context: ./complaints-system
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    restart: always
+
+volumes:
+  mysql-prod-data:
+  minio-prod-data:

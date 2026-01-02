@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STAFF
+  HR
+}
+
+enum ComplaintStatus {
+  PENDING
+  IN_PROGRESS
+  SOLVED
+}
+
+enum RecipientsMode {
+  ALL
+  SELECTED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String   @db.VarChar(100)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @db.VarChar(255)
+  role         UserRole
+  company      String?  @db.VarChar(200)
+  lodge        String?  @db.VarChar(200)
+  staffLodgeKey String? @unique @db.VarChar(450)
+  department   String?  @db.VarChar(200)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  complaintsCreated Complaint[]         @relation("ComplaintsCreated")
+  responses         ComplaintResponse[]
+  announcements     Announcement[]
+  resetTokens       PasswordResetToken[]
+}
+
+model Complaint {
+  id               String          @id @default(uuid())
+  title            String          @db.VarChar(200)
+  description      String          @db.Text
+  complaintDate    DateTime
+  targetDepartment String          @db.VarChar(200)
+  status           ComplaintStatus @default(PENDING)
+  lodge            String          @db.VarChar(200)
+  company          String          @db.VarChar(200)
+  resolvedAt       DateTime?
+  lodgeSeenAt      DateTime?
+  staffSeenAt      DateTime?
+  departmentSeenAt DateTime?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  createdById String
+  createdBy   User   @relation("ComplaintsCreated", fields: [createdById], references: [id])
+
+  attachments Attachment[]
+  responses   ComplaintResponse[]
+
+  @@index([targetDepartment])
+  @@index([status])
+  @@index([lodge, company])
+  @@index([complaintDate])
+}
+
+model ComplaintResponse {
+  id          String   @id @default(uuid())
+  complaintId String
+  department  String   @db.VarChar(200)
+  text        String   @db.Text
+  respondedAt DateTime @default(now())
+
+  responderId String
+  responder   User     @relation(fields: [responderId], references: [id])
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+  @@index([department])
+  @@unique([complaintId, department])
+}
+
+model Attachment {
+  id          String   @id @default(uuid())
+  complaintId String
+  fileName    String   @db.Text
+  mimeType    String   @db.VarChar(200)
+  size        Int
+  objectKey   String   @db.Text
+  url         String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  complaint Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId])
+}
+
+model Announcement {
+  id             String         @id @default(uuid())
+  title          String         @db.VarChar(200)
+  message        String         @db.Text
+  recipientsMode RecipientsMode @default(ALL)
+  date           DateTime       @default(now())
+  createdAt      DateTime       @default(now())
+
+  createdById String
+  createdBy   User   @relation(fields: [createdById], references: [id])
+
+  recipients AnnouncementRecipient[]
+  attachments AnnouncementAttachment[]
+
+  @@index([date])
+}
+
+model AnnouncementRecipient {
+  id             String @id @default(uuid())
+  announcementId String
+  lodge          String @db.VarChar(200)
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@unique([announcementId, lodge])
+  @@index([lodge])
+}
+
+model AnnouncementAttachment {
+  id             String   @id @default(uuid())
+  announcementId String
+  fileName       String   @db.Text
+  mimeType       String   @db.VarChar(200)
+  size           Int
+  objectKey      String   @db.Text
+  url            String?  @db.Text
+  createdAt      DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+
+  @@index([announcementId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  tokenHash String   @db.VarChar(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}

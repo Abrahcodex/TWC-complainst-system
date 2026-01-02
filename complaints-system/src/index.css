@@ -1,0 +1,116 @@
+/* Tailwind CSS directives - warnings about @tailwind can be ignored */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   CURSOR STYLES - Text cursor ONLY in forms
+   ============================================ */
+
+/* Disable text selection on all elements by default */
+* {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  cursor: default !important;
+}
+
+/* Allow text selection ONLY in form inputs */
+input,
+textarea {
+  -webkit-user-select: text !important;
+  -moz-user-select: text !important;
+  -ms-user-select: text !important;
+  user-select: text !important;
+}
+
+/* Form inputs should show text cursor */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="url"],
+input[type="search"],
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"],
+input[type="month"],
+input[type="week"],
+textarea {
+  text-align: left !important;
+  direction: ltr !important;
+  cursor: text !important;
+}
+
+/* Buttons and links should show pointer */
+button,
+a,
+[role="button"],
+input[type="button"],
+input[type="submit"],
+input[type="reset"],
+input[type="file"],
+input[type="checkbox"],
+input[type="radio"],
+select {
+  cursor: pointer !important;
+}
+
+/* Utility: multi-line clamp to 4 lines for descriptions */
+@layer utilities {
+  .line-clamp-4 {
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* Utility: multi-line clamp to 7 lines for descriptions */
+.line-clamp-7 {
+  display: -webkit-box;
+  -webkit-line-clamp: 7;
+  line-clamp: 7;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&display=swap');
+
+/* Priestacy-style bold font */
+.font-priestacy {
+  font-family: 'Pristina', 'Great Vibes', cursive;
+  font-weight: 300; /* light weight */
+}
+
+/* Ink Free style (Windows), with cursive fallbacks */
+.font-inkfree {
+  font-family: 'Ink Free', 'Segoe Print', cursive;
+  font-weight: 300;
+}
+
+/* Slow pen bounce to suggest writing */
+@keyframes pen-write {
+  0%, 100% { transform: translateY(-50%); }
+  50% { transform: translateY(calc(-50% - 2px)); }
+}
+.animate-pen-write {
+  animation: pen-write 1s ease-in-out infinite;
+}
